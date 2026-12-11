@@ -1,0 +1,28 @@
+x-default: &default
+  image: ${PARTITION_IMAGE:-solo-lite-verifier:20261126-v3}
+  pull_policy: never
+  init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  working_dir: /project
+  volumes: [.:/project:ro]
+  networks: [local]
+  entrypoint: [python3, -B]
+services:
+  router:
+    <<: *default
+    command: [service.py, router, /tmp/router.sqlite, --nodes, 'left:8080', 'right:8080', --bind, 0.0.0.0]
+  left:
+    <<: *default
+    command: [service.py, node, /tmp/node.sqlite, --bind, 0.0.0.0]
+  right:
+    <<: *default
+    command: [service.py, node, /tmp/node.sqlite, --bind, 0.0.0.0]
+  client:
+    <<: *default
+    command: [demo.py, 'router:8080', 'left:8080', 'right:8080']
+networks:
+  local:
+    internal: true
